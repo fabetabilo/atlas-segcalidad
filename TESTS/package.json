@@ -4,7 +4,15 @@
   "private": true,
   "description": "Pruebas automatizadas E2E de Atlas - ISY1102",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "entorno:verificar": "node scripts/esperar-entorno.mjs"
+    "entorno:verificar": "node scripts/esperar-entorno.mjs",
+    "test": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit.xml \"casos/*.test.mjs\"",
+    "test:local": "node --env-file=local.env --test --test-reporter=spec \"casos/*.test.mjs\""
+  },
+  "dependencies": {
+    "selenium-webdriver": "^4.27.0"
   }
 }

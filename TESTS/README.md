@@ -8,10 +8,13 @@ Para ejecutarlo, ver [ENTORNO-PRUEBAS](../docs/release/ENTORNO-PRUEBAS.md).
 
 ```
 TESTS/
-	|docker-compose.tests.yml   Override: agrega el navegador
+	|docker-compose.tests.yml   Override: agrega el navegador y recompila el frontend
 	|package.json               Scripts y dependencias de las pruebas
+	|local.env                  Variables del modo local
+	|/casos                     Casos de prueba, uno por requisito
+	|/lib                       Configuracion, driver y acciones reutilizables
 	|/scripts                   Utilidades de ejecución
-	|/reports                   Salida de las pruebas (ignorada por git)
+	|/reports                   Resultados y evidencia (ignorada por git)
 	|README.md
 ```
 
@@ -23,6 +26,29 @@ TESTS/
 
 El navegador va en contenedor y no en el equipo para que la versión de Chrome y la de chromedriver vengan emparejadas. Además para que las pruebas se comporten igual en cualquier equipo y en la integración continua.
 
+
+### Casos de prueba
+
+Un archivo por requisito en `casos/`, con el identificador de la tabla de automatización del informe.
+
+| Caso | Requisito | Qué verifica |
+| :---- | :---- | :---- |
+| `AUT-01` | RF-1.3 | Que el acceso quede bloqueado tras agotar los intentos permitidos |
+
+Los pasos comunes viven en `lib/acciones.mjs` y los localizadores usan los atributos `data-testid` que el frontend ya expone, no clases de CSS, para que las pruebas no se rompan al cambiar estilos.
+
+Cada caso guarda capturas de pantalla en `reports/evidencia/` en los momentos decisivos del flujo, y el mensaje de cada aserción describe el hallazgo esperado. Ese mensaje es el que aparece en el reporte de Jenkins.
+
+### Modos de ejecución
+
+| Modo | Navegador | Sitio | Para qué |
+| :---- | :---- | :---- | :---- |
+| `npm test` | Contenedor `atlas-chrome` | `http://atlas-frontend` | Ejecución oficial y pipeline. Genera `reports/junit.xml` |
+| `npm run test:local` | Chrome del equipo | `http://localhost:3350` | Escribir y depurar pruebas, iteración rápida |
+
+> El modo local requiere el entorno de **desarrollo** (`docker compose up -d`), no el de pruebas: la imagen `atlas-frontend:test` apunta a `atlas-backend:4000`, nombre que un navegador fuera de la red de Docker no puede resolver.
+
+El reporte JUnit lo genera el ejecutor de pruebas incluido en Node, sin dependencias adicionales. La única dependencia del proyecto es `selenium-webdriver`.
 
 ### Verificación de readiness
 

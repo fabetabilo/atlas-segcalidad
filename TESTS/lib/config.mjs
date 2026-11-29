@@ -1,0 +1,31 @@
+// Configuracion comun de las pruebas E2E.
+//
+// Dos modos de ejecucion:
+//   - remoto (por defecto): navegador del contenedor atlas-chrome. La URL del
+//     sitio es el nombre de servicio, porque ese navegador resuelve nombres
+//     dentro de la red atlas-network y no "localhost".
+//   - local (SELENIUM_LOCAL=1): navegador instalado en el equipo. La URL del
+//     sitio son los puertos publicados.
+
+const local = process.env.SELENIUM_LOCAL === "1";
+
+export const config = {
+  local,
+  baseUrl:
+    process.env.BASE_URL || (local ? "http://localhost:3350" : "http://atlas-frontend"),
+  seleniumUrl: process.env.SELENIUM_URL || "http://localhost:4444",
+  carpetaEvidencia: process.env.CARPETA_EVIDENCIA || "reports/evidencia",
+
+  // El login del backend simula 4 s de latencia, por lo que los plazos de
+  // espera de cada accion deben superarlo con holgura.
+  esperaAccion: Number(process.env.ESPERA_ACCION_MS || 25000),
+  ventana: { width: 1440, height: 900 },
+
+  // Credenciales sembradas por BACKEND/sql/dump-atlas.sql
+  usuario: process.env.USUARIO_PRUEBA || "admin",
+  passwordValida: process.env.PASSWORD_PRUEBA || "admin",
+  passwordInvalida: "clave-invalida-000",
+
+  // RF-1.3: criterio de aceptacion del ERS v2.0 (5 intentos, 15 minutos)
+  intentosPermitidos: Number(process.env.INTENTOS_PERMITIDOS || 5),
+};
