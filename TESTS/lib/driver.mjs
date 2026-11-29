@@ -1,5 +1,6 @@
 import { Builder } from "selenium-webdriver";
 import chrome from "selenium-webdriver/chrome.js";
+import remote from "selenium-webdriver/remote/index.js";
 import { config } from "./config.mjs";
 
 export async function crearDriver() {
@@ -18,6 +19,8 @@ export async function crearDriver() {
   if (!config.local) constructor = constructor.usingServer(config.seleniumUrl);
 
   const driver = await constructor.build();
+  // Permite subir archivos locales hacia el contenedor remoto atlas-chrome
+  if (!config.local) driver.setFileDetector(new remote.FileDetector());
   await driver.manage().setTimeouts({ pageLoad: config.esperaAccion });
   await driver.manage().window().setRect(config.ventana);
 

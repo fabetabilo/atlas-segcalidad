@@ -8,6 +8,21 @@ const SELECTOR = {
   password: By.css('[data-testid="input-password"]'),
   entrar: By.css('[data-testid="button-login"]'),
   aviso: By.css("[data-sonner-toast]"),
+  contratoCliente: By.css('[data-testid="select-contrato-cliente"]'),
+  contratoTitulo: By.css('[data-testid="input-contrato-titulo"]'),
+  contratoFechaInicio: By.css('[data-testid="input-contrato-fecha-inicio"]'),
+  contratoFechaFin: By.css('[data-testid="input-contrato-fecha-fin"]'),
+  contratoDescripcion: By.css('[data-testid="input-contrato-descripcion"]'),
+  contratoArchivo: By.css('[data-testid="input-contrato-archivo"]'),
+  contratoGuardar: By.css('[data-testid="button-contrato-guardar"]'),
+};
+
+const EQUIVALENTES_ACCEPT = {
+  pdf: [".pdf", "application/pdf"],
+  doc: [".doc", "application/msword"],
+  ppt: [".ppt", "application/vnd.ms-powerpoint"],
+  jpg: [".jpg", ".jpeg", "image/jpeg", "image/*"],
+  png: [".png", "image/png", "image/*"],
 };
 
 /**
@@ -150,4 +165,137 @@ export async function capturar(driver, nombre) {
   await fs.writeFile(archivo, await driver.takeScreenshot(), "base64");
   console.log(`      evidencia: ${archivo}`);
   return archivo;
+}
+
+/**
+ * Abre la ruta de creacion de contratos (/contratos/nuevo) y espera a que el
+ * formulario y su campo de adjuntos esten listos en pantalla.
+ */
+export async function abrirNuevoContrato(driver) {
+  await driver.get(`${config.baseUrl}/contratos/nuevo`);
+  const inputArchivo = await driver.wait(
+    until.elementLocated(SELECTOR.contratoArchivo),
+    config.esperaAccion,
+    "No se cargo el formulario de nuevo contrato (/contratos/nuevo)"
+  );
+  await driver.wait(until.elementIsVisible(inputArchivo), config.esperaAccion);
+  return inputArchivo;
+}
+
+/**
+ * Inspecciona las capacidades del <input type="file"> de contratos:
+ * si permite seleccion multiple, que formatos declara en `accept`,
+ * cuales formatos requeridos faltan y el texto de ayuda visible.
+ */
+export async function inspeccionarCampoDocumentos(driver, formatosRequeridos) {
+  const inputArchivo = await driver.findElement(SELECTOR.contratoArchivo);
+  const info = await driver.executeScript(
+    `
+    const el = arguments[0];
+    const formControl = el.closest(".MuiFormControl-root");
+    const helper = formControl ? formControl.querySelector(".MuiFormHelperText-root") : null;
+    return {
+      multiple: Boolean(el.multiple),
+      accept: el.getAttribute("accept") || "",
+      ayuda: helper ? helper.textContent.trim() : "",
+    };
+    `,
+    inputArchivo
+  );
+
+  const tokens = info.accept
+    .split(",")
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean);
+
+  const sinRestriccion = tokens.length === 0 || tokens.includes("*/*");
+  const formatosFaltantes = sinRestriccion
+    ? []
+    : formatosRequeridos.filter((fmt) => {
+        const equivalentes = EQUIVALENTES_ACCEPT[fmt.toLowerCase()] || [`.${fmt.toLowerCase()}`];
+        return !equivalentes.some((eq) => tokens.includes(eq));
+      });
+
+  return {
+    ...info,
+    formatosFaltantes,
+  };
+}
+
+/**
+ * Intenta seleccionar multiples archivos en una sola operacion sobre el campo
+ * de adjuntos del contrato. Si el navegador rechaza multiples rutas porque el
+ * <input type="file"> carece del atributo `multiple`, captura el rechazo de
+ * forma controlada para documentar el hallazgo en la asercion.
+ */
+export async function intentarAdjuntarMultiplesArchivos(driver, rutasArchivos) {
+  const inputArchivo = await driver.findElement(SELECTOR.contratoArchivo);
+  let error = null;
+
+  try {
+    await inputArchivo.sendKeys(rutasArchivos.join("\n"));
+  } catch (err) {
+    error = err.message || String(err);
+  }
+
+  const nombres = await driver.executeScript(
+    "return Array.from(arguments[0].files || []).map((f) => f.name);",
+    inputArchivo
+  );
+
+  return {
+    adjuntados: nombres.length,
+    nombres,
+    error,
+  };
+}
+
+/**
+ * Completa los campos requeridos del formulario de contrato y envia la
+ * solicitud. Se usa cuando el formulario admite multiples archivos para
+ * verificar el flujo completo de guardado.
+ */
+export async function guardarContratoConAdjuntos(driver, datos) {
+  // Selecciona el primer cliente disponible en el selector de MUI
+  const inputCliente = await driver.findElement(SELECTOR.contratoCliente);
+  const combobox = await driver.executeScript(
+    'return arguments[0].parentElement.querySelector(\'[role="combobox"]\');',
+    inputCliente
+  );
+  await combobox.click();
+
+  const opciones = await driver.wait(async () => {
+    const items = await driver.findElements(By.css('li[role="option"]'));
+    return items.length > 1 ? items : null;
+  }, config.esperaAccion, "No se cargaron clientes para seleccionar en el contrato");
+  await opciones[1].click();
+
+  await (await driver.findElement(SELECTOR.contratoTitulo)).sendKeys(datos.titulo);
+  await driver.executeScript(
+    `
+    const setVal = (el, val) => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+      setter.call(el, val);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    setVal(arguments[0], arguments[1]);
+    setVal(arguments[2], arguments[3]);
+    `,
+    await driver.findElement(SELECTOR.contratoFechaInicio),
+    datos.fechaInicio,
+    await driver.findElement(SELECTOR.contratoFechaFin),
+    datos.fechaFin
+  );
+  if (datos.descripcion) {
+    await (await driver.findElement(SELECTOR.contratoDescripcion)).sendKeys(datos.descripcion);
+  }
+
+  await (await driver.findElement(SELECTOR.contratoGuardar)).click();
+
+  await driver.wait(
+    async () => !(await driver.getCurrentUrl()).includes("/contratos/nuevo"),
+    config.esperaAccion,
+    `El contrato no termino de guardarse en ${config.esperaAccion} ms`
+  );
 }

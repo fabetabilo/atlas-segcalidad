@@ -7,7 +7,11 @@
 //   - local (SELENIUM_LOCAL=1): navegador instalado en el equipo. La URL del
 //     sitio son los puertos publicados.
 
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 const local = process.env.SELENIUM_LOCAL === "1";
+const carpetaFixtures = fileURLToPath(new URL("../fixtures", import.meta.url));
 
 export const config = {
   local,
@@ -28,4 +32,14 @@ export const config = {
 
   // RF-1.3: criterio de aceptacion del ERS v2.0 (5 intentos, 15 minutos)
   intentosPermitidos: Number(process.env.INTENTOS_PERMITIDOS || 5),
+
+  // RF-5.2: adjuntar multiples documentos por contrato en PDF, DOC, PPT, JPG, PNG
+  formatosContrato: ["pdf", "doc", "ppt", "jpg", "png"],
+  archivosContrato: [
+    path.join(carpetaFixtures, "rf-5.2-contrato.pdf"),
+    path.join(carpetaFixtures, "rf-5.2-anexo.doc"),
+    path.join(carpetaFixtures, "rf-5.2-presentacion.ppt"),
+    path.join(carpetaFixtures, "rf-5.2-imagen.jpg"),
+    path.join(carpetaFixtures, "rf-5.2-captura.png"),
+  ],
 };

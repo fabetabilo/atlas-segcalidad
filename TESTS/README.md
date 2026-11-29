@@ -12,6 +12,7 @@ TESTS/
 	|package.json               Scripts y dependencias de las pruebas
 	|local.env                  Variables del modo local
 	|/casos                     Casos de prueba, uno por requisito
+	|/fixtures                  Archivos de prueba livianos (PDF, DOC, PPT, JPG, PNG)
 	|/lib                       Configuracion, driver y acciones reutilizables
 	|/scripts                   Utilidades de ejecución
 	|/reports                   Resultados y evidencia (ignorada por git)
@@ -34,6 +35,7 @@ Un archivo por requisito en `casos/`, con el identificador de la tabla de automa
 | Caso | Requisito | Qué verifica |
 | :---- | :---- | :---- |
 | `AUT-01` | RF-1.3 | Que el acceso quede bloqueado tras agotar los intentos permitidos |
+| `AUT-02` | RF-5.2 | Que se puedan adjuntar múltiples documentos por contrato en PDF, DOC, PPT, JPG y PNG |
 
 Los pasos comunes viven en `lib/acciones.mjs` y los localizadores usan los atributos `data-testid` que el frontend ya expone, no clases de CSS, para que las pruebas no se rompan al cambiar estilos.
 

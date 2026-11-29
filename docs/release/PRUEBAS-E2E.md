@@ -52,3 +52,4 @@ Ambas rutas están ignoradas por git: la evidencia del informe se adjunta al doc
 | ID Caso | Nombre del script | Herramienta | Resultado | Observaciones |
 | :---- | :---- | :---- | :---- | :---- |
 | AUT-01 | `rf-1.3-bloqueo-intentos` | Selenium WebDriver | Fail | RF-1.3 no implementado: el acceso se concede tras agotar los intentos |
+| AUT-02 | `rf-5.2-multiples-documentos` | Selenium WebDriver | Fail | RF-5.2 no implementado: el campo de contrato solo acepta 1 archivo y únicamente PDF |
