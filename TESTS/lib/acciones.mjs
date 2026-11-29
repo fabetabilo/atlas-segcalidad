@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { By, until } from "selenium-webdriver";
+import { By, Key, until } from "selenium-webdriver";
 import { config } from "./config.mjs";
 
 const SELECTOR = {
@@ -297,5 +297,106 @@ export async function guardarContratoConAdjuntos(driver, datos) {
     async () => !(await driver.getCurrentUrl()).includes("/contratos/nuevo"),
     config.esperaAccion,
     `El contrato no termino de guardarse en ${config.esperaAccion} ms`
+  );
+}
+
+/**
+ * Abre la pantalla de registro (/registro) limpiando cualquier sesion previa
+ * y espera a que el primer campo este disponible.
+ */
+export async function abrirRegistro(driver) {
+  await driver.get(`${config.baseUrl}/registro`);
+  await driver.executeScript("window.localStorage.clear();");
+  await driver.navigate().refresh();
+  await driver.wait(
+    until.elementLocated(By.css('[data-testid="input-registro-nombre-usuario"]')),
+    config.esperaAccion,
+    "No se cargo el formulario de registro (/registro)"
+  );
+}
+
+/**
+ * Rellena un campo con un valor invalido, dispara la perdida de foco (Tab)
+ * sin enviar el formulario y verifica si el campo muestra borde rojo y una
+ * notificacion de error visible debajo de el.
+ */
+export async function validarCampoEnTiempoReal(driver, campo) {
+  const input = await driver.wait(
+    until.elementLocated(By.css(`[data-testid="${campo.testId}"]`)),
+    config.esperaAccion,
+    `No se encontro el campo ${campo.testId}`
+  );
+  await driver.wait(until.elementIsVisible(input), config.esperaAccion);
+
+  await input.click();
+  await input.clear();
+  if (campo.valorInvalido === "") {
+    // Escribe y borra un caracter para disparar onChange y dejar el campo vacio
+    await input.sendKeys("x", Key.BACK_SPACE);
+  } else {
+    await input.sendKeys(campo.valorInvalido);
+  }
+  await input.sendKeys(Key.TAB);
+  await driver.sleep(200);
+
+  return await driver.executeScript(
+    `
+    const el = arguments[0];
+    const estilo = window.getComputedStyle(el);
+    const borderColor = estilo.borderTopColor || estilo.borderColor || "";
+
+    const esColorRojo = (color) => {
+      const match = String(color).match(/rgba?\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)/i);
+      if (!match) return false;
+      const r = Number(match[1]);
+      const g = Number(match[2]);
+      const b = Number(match[3]);
+      return r >= 150 && r > g * 1.5 && r > b * 1.5;
+    };
+
+    const clases = typeof el.className === "string" ? el.className : "";
+    const bordeRojo =
+      esColorRojo(borderColor) ||
+      /\\bborder-(red|rose|error|danger)\\b/i.test(clases);
+
+    // Busca mensajes de error visibles debajo del input dentro de su contenedor
+    // o referenciados por aria-describedby / aria-errormessage.
+    const textos = [];
+    const agregarSiVisible = (nodo) => {
+      if (!nodo || nodo === el || nodo.tagName === "LABEL") return;
+      const st = window.getComputedStyle(nodo);
+      if (st.display === "none" || st.visibility === "hidden" || Number(st.opacity) === 0) return;
+      const txt = (nodo.textContent || "").replace(/\\s+/g, " ").trim();
+      if (txt && !textos.includes(txt)) textos.push(txt);
+    };
+
+    const contenedor = el.parentElement;
+    if (contenedor) {
+      let hermano = el.nextElementSibling;
+      while (hermano) {
+        agregarSiVisible(hermano);
+        hermano = hermano.nextElementSibling;
+      }
+      for (const alerta of contenedor.querySelectorAll('[role="alert"], .error, .text-red-500, .text-red-600, .MuiFormHelperText-root.Mui-error')) {
+        agregarSiVisible(alerta);
+      }
+    }
+
+    for (const attr of ["aria-errormessage", "aria-describedby"]) {
+      const ids = (el.getAttribute(attr) || "").split(/\\s+/).filter(Boolean);
+      for (const id of ids) {
+        agregarSiVisible(document.getElementById(id));
+      }
+    }
+
+    return {
+      bordeRojo,
+      borderColor,
+      ariaInvalid: el.getAttribute("aria-invalid") === "true",
+      tieneMensaje: textos.length > 0,
+      mensaje: textos.join(" / "),
+    };
+    `,
+    input
   );
 }

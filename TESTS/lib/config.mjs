@@ -42,4 +42,42 @@ export const config = {
     path.join(carpetaFixtures, "rf-5.2-imagen.jpg"),
     path.join(carpetaFixtures, "rf-5.2-captura.png"),
   ],
+
+  // CP-09: validacion en tiempo real de campos en /registro y /login
+  validacionCampos: {
+    registro: [
+      {
+        nombre: "Nombre de usuario (registro)",
+        testId: "input-registro-nombre-usuario",
+        valorInvalido: "ab",
+        regla: "obligatorio, entre 4 y 20 caracteres alfanumericos o guion bajo",
+      },
+      {
+        nombre: "Correo electronico (registro)",
+        testId: "input-registro-correo",
+        valorInvalido: "correo-invalido",
+        regla: "obligatorio, formato valido usuario@dominio.ext",
+      },
+      {
+        nombre: "Contrasena (registro)",
+        testId: "input-registro-password",
+        valorInvalido: "abc1",
+        regla: "obligatoria, minimo 8 caracteres con mayuscula, minuscula y numero",
+      },
+    ],
+    login: [
+      {
+        nombre: "Nombre de usuario (login)",
+        testId: "input-nombre-usuario",
+        valorInvalido: "ab",
+        regla: "obligatorio, minimo 4 caracteres",
+      },
+      {
+        nombre: "Contrasena (login)",
+        testId: "input-password",
+        valorInvalido: "",
+        regla: "obligatoria, no puede quedar vacia tras perder foco",
+      },
+    ],
+  },
 };

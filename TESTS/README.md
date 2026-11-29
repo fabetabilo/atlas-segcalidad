@@ -36,6 +36,7 @@ Un archivo por requisito en `casos/`, con el identificador de la tabla de automa
 | :---- | :---- | :---- |
 | `AUT-01` | RF-1.3 | Que el acceso quede bloqueado tras agotar los intentos permitidos |
 | `AUT-02` | RF-5.2 | Que se puedan adjuntar múltiples documentos por contrato en PDF, DOC, PPT, JPG y PNG |
+| `AUT-03` | CP-09 | Que los campos de registro y login validen en tiempo real con borde rojo y mensaje de error |
 
 Los pasos comunes viven en `lib/acciones.mjs` y los localizadores usan los atributos `data-testid` que el frontend ya expone, no clases de CSS, para que las pruebas no se rompan al cambiar estilos.
 
