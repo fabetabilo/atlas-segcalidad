@@ -1,5 +1,5 @@
 const API_URL = process.env.API_URL || "http://localhost:4450";
-const BASE_URL = process.env.BASE_URL || "http://localhost:3350";
+const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:3350";
 const CHROME_URL = process.env.CHROME_URL || "http://localhost:4444";
 
 const TIMEOUT_MS = Number(process.env.TIMEOUT_MS || 120000);
@@ -14,7 +14,7 @@ const destinos = [
   },
   {
     nombre: "Frontend (SPA Atlas)",
-    url: `${BASE_URL}/`,
+    url: `${FRONTEND_URL}/`,
     listo: async (r) => r.ok,
   },
   {

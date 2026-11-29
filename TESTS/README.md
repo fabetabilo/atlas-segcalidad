@@ -66,7 +66,16 @@ Se definen en el `.env` de la raíz del proyecto.
 | `PORT_CHROME` | `4444` | Puerto de WebDriver |
 | `PORT_CHROME_VNC` | `7900` | Puerto del visor del navegador |
 
-El script de readiness acepta además `API_URL`, `BASE_URL`, `CHROME_URL` y `TIMEOUT_MS`, para apuntar a otros destinos sin tocar el código: los puertos publicados al ejecutarlo desde el equipo, o los nombres de servicio al ejecutarlo dentro de la red.
+Las URL de los destinos también se redefinen por variable, para ejecutar desde el equipo (puertos publicados) o desde el pipeline (`host.docker.internal`). Conviene no confundir las dos primeras:
+
+| Variable | La usa | Significa |
+| :---- | :---- | :---- |
+| `FRONTEND_URL` | `esperar-entorno.mjs` | El sitio visto por quien verifica el entorno |
+| `BASE_URL` | Los casos de prueba | El sitio visto por el navegador, dentro de la red de Docker |
+| `API_URL` | `esperar-entorno.mjs` | La API vista por quien verifica el entorno |
+| `CHROME_URL` | `esperar-entorno.mjs` | El servidor WebDriver, para comprobar que acepta sesiones |
+| `SELENIUM_URL` | `lib/driver.mjs` | El servidor WebDriver donde se crea la sesión |
+| `TIMEOUT_MS` | `esperar-entorno.mjs` | Plazo máximo de espera por servicio |
 
 ### Fijar la versión de la imagen
 
