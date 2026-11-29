@@ -2,3 +2,7 @@ BACKEND/node_modules
 FRONTEND/node_modules
 
 .env
+
+TESTS/node_modules
+TESTS/reports/*
+!TESTS/reports/.gitkeep

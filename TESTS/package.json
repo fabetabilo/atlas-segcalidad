@@ -1,0 +1,10 @@
+{
+  "name": "atlas-tests",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pruebas automatizadas E2E de Atlas - ISY1102",
+  "type": "module",
+  "scripts": {
+    "entorno:verificar": "node scripts/esperar-entorno.mjs"
+  }
+}

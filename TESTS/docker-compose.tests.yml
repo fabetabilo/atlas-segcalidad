@@ -1,0 +1,40 @@
+# Entorno de pruebas de Atlas: se aplica COMO OVERRIDE sobre docker-compose.yml
+#
+#   docker compose -f docker-compose.yml -f TESTS/docker-compose.tests.yml up -d --build
+#
+# Hace dos cosas:
+#   1. Reconstruye el frontend apuntando al backend por nombre de servicio, porque
+#      el navegador que ejecuta las pruebas corre DENTRO de la red de Docker y no
+#      puede resolver "localhost". Se etiqueta como atlas-frontend:test para no
+#      sobrescribir la imagen del entorno de desarrollo.
+#   2. Agrega un Chrome headless con Selenium y visor web (noVNC) para evidencias.
+
+services:
+  atlas-frontend:
+    image: atlas-frontend:test
+    build:
+      context: ./FRONTEND
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: "http://atlas-backend:4000"
+
+  atlas-chrome:
+    image: selenium/standalone-chrome:${CHROME_IMAGE_TAG:-latest}
+    container_name: atlas-chrome
+    hostname: atlas-chrome
+    # Chrome falla con el /dev/shm por defecto de Docker (64 MB)
+    shm_size: 2gb
+    environment:
+      - SE_NODE_MAX_SESSIONS=1
+      - SE_SCREEN_WIDTH=1440
+      - SE_SCREEN_HEIGHT=900
+      - SE_VNC_NO_PASSWORD=1
+    ports:
+      # 4444 = WebDriver | 7900 = visor del navegador en el browser
+      - "${PORT_CHROME:-4444}:4444"
+      - "${PORT_CHROME_VNC:-7900}:7900"
+    depends_on:
+      - atlas-frontend
+    networks:
+      - atlas-network
+    restart: unless-stopped
